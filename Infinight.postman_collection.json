@@ -1,0 +1,3621 @@
+{
+  "info": {
+    "name": "Infinight API",
+    "description": "Backend for the Infinight Flutter app and React admin panel.\n\n**Quick start**\n1. Run `Admin > Admin login` (stores `adminToken`).\n2. Run `Auth > Register` -> `Auth > Verify OTP` (stores `userToken`; any 4-digit OTP is accepted until an SMS provider is integrated) — or `Auth > Send OTP` + `Verify OTP` for an existing member.\n3. Everything under \"App\" uses `{{userToken}}` (Bearer). Everything under \"Admin\" uses `{{adminToken}}` (`x-auth-token` header).\n\nCreate requests save ids (venueId, eventId, planId, postId, ...) into collection variables so later requests work out of the box.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3005/api"
+    },
+    {
+      "key": "countryCode",
+      "value": "+91"
+    },
+    {
+      "key": "phone",
+      "value": "9876543210"
+    },
+    {
+      "key": "otp",
+      "value": "0000"
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "venueId",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "postId",
+      "value": ""
+    },
+    {
+      "key": "commentId",
+      "value": ""
+    },
+    {
+      "key": "offerId",
+      "value": ""
+    },
+    {
+      "key": "packageId",
+      "value": ""
+    },
+    {
+      "key": "enquiryId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "targetUserId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Config",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "App config (ticker, categories, benefits, interests)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/app/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "app",
+                "config"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Public. Powers the live ticker, venue category pills, membership benefits and profile interests."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth (mobile app)",
+      "item": [
+        {
+          "name": "Register (new user)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Creates the pending account and sends an OTP (response includes `otp` outside production). 409 if the number is already registered.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countryCode\": \"{{countryCode}}\",\n  \"phone\": \"{{phone}}\",\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"dob\": \"1997-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send OTP (login)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/send-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "send-otp"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "404 `USER_NOT_FOUND` when the number has no account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countryCode\": \"{{countryCode}}\",\n  \"phone\": \"{{phone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify OTP (login + register)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "verify-otp"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "OTP_BYPASS=true: any 4-digit OTP is accepted. Returns `token`, `user`, `isNewUser`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countryCode\": \"{{countryCode}}\",\n  \"phone\": \"{{phone}}\",\n  \"otp\": \"{{otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) { const v = pm.response.json().token; if (v) pm.collectionVariables.set('userToken', v); }",
+                  "if (pm.response.code < 300) { const v = pm.response.json().user && pm.response.json().user.id; if (v) pm.collectionVariables.set('userId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User / Profile",
+      "item": [
+        {
+          "name": "Get my profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "UserProfileModel-shaped payload: posts grid, reels, saved venues/events, follower counts, active subscription."
+          },
+          "response": []
+        },
+        {
+          "name": "Edit profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"dob\": \"1997-01-01\",\n  \"occupation\": \"Engineer\",\n  \"companyName\": \"Acme Inc\",\n  \"jobRole\": \"Backend\",\n  \"designation\": \"Manager\",\n  \"annualIncome\": \"10L-15L\",\n  \"interests\": [\n    \"Techno\",\n    \"House\"\n  ],\n  \"bio\": \"Night owl\",\n  \"avatar\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/my-subscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "my-subscriptions"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Public profile by user id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{targetUserId}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{targetUserId}}",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Public profile by username",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/by-username/bianca.arora",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "by-username",
+                "bianca.arora"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Follow / unfollow (toggle)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{targetUserId}}/follow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{targetUserId}}",
+                "follow"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Followers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{targetUserId}}/followers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{targetUserId}}",
+                "followers"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Following",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{targetUserId}}/following",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{targetUserId}}",
+                "following"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/search?q=bianca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "bianca"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Venues (app)",
+      "item": [
+        {
+          "name": "List venues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/venue?page=1&limit=20&category=All&sort=trending&lat=12.9716&lng=77.5946",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "venue"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "category",
+                  "value": "All"
+                },
+                {
+                  "key": "sort",
+                  "value": "trending"
+                },
+                {
+                  "key": "lat",
+                  "value": "12.9716"
+                },
+                {
+                  "key": "lng",
+                  "value": "77.5946"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "query: category, search, sort=trending|rating|price|distance|newest, featured=true, lat/lng (adds distance). Set SUBSCRIPTION_GATING=true to require an active plan."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('venueId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Featured venues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/venue/featured",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "venue",
+                "featured"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Venue by id (with upcoming events)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/venue/{{venueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "venue",
+                "{{venueId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Events (app)",
+      "item": [
+        {
+          "name": "List events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/event?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "event"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "query: search, venueId, featured, upcoming=false (include past)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('eventId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Event by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/event/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "event",
+                "{{eventId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Offers (app)",
+      "item": [
+        {
+          "name": "Home banners",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/offer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "offer"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Offer packages (Corporate / Group / Birthday)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/offer/packages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "offer",
+                "packages"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Submit booking enquiry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/offer/enquiry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "offer",
+                "enquiry"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"guests\": 12,\n  \"date\": \"2026-12-31\",\n  \"contact\": \"9876543210\",\n  \"requirements\": \"Birthday cake\",\n  \"offerType\": \"Birthday\",\n  \"venueId\": \"{{venueId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Wishlist (app)",
+      "item": [
+        {
+          "name": "List wishlist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/wishlist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wishlist"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Returns { venues: [], events: [] }. Optional ?type=venue|event."
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle venue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wishlist/toggle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wishlist",
+                "toggle"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"venue\",\n  \"id\": \"{{venueId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wishlist/toggle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wishlist",
+                "toggle"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"event\",\n  \"id\": \"{{eventId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/wishlist/venue/{{venueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wishlist",
+                "venue",
+                "{{venueId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Subscription & Payment (app)",
+      "item": [
+        {
+          "name": "Get all plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "subscription"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('planId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payment/create-order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payment",
+                "create-order"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Payments are simulated (PAYMENT_PROVIDER=stub) until a gateway is integrated.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subscriptionId\": \"{{planId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data.paymentId; if (v) pm.collectionVariables.set('paymentId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify payment (activates plan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payment/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payment",
+                "verify"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentId\": \"{{paymentId}}\",\n  \"razorpayOrderId\": \"order_stub\",\n  \"razorpayPaymentId\": \"pay_stub\",\n  \"razorpaySignature\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Payment history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payment/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payment",
+                "history"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Social feed (app)",
+      "item": [
+        {
+          "name": "Create post",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Upload media first via Upload > Upload media, then pass the returned url in `media`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Great night out!\",\n  \"captionHighlight\": \"Saturday Night\",\n  \"media\": [\n    {\n      \"type\": \"image\",\n      \"url\": \"https://example.com/post1.jpg\"\n    }\n  ],\n  \"venueId\": \"{{venueId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data.id; if (v) pm.collectionVariables.set('postId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.collectionVariables.get('postId') || (pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id); if (v) pm.collectionVariables.set('postId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/my-posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "my-posts"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Posts of a user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/user/{{targetUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "user",
+                "{{targetUserId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Post by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "{{postId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle like",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/{{postId}}/like",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "{{postId}}",
+                "like"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Likes list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/{{postId}}/likes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "{{postId}}",
+                "likes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/{{postId}}/comment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "{{postId}}",
+                "comment"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Looks amazing!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data.id; if (v) pm.collectionVariables.set('commentId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reply to comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/{{postId}}/comment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "{{postId}}",
+                "comment"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Thanks!\",\n  \"parentId\": \"{{commentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Comments list (nested replies)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/{{postId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "{{postId}}",
+                "comments"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle comment like",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/comment/{{commentId}}/like",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "comment",
+                "{{commentId}}",
+                "like"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete comment",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/comment/{{commentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "comment",
+                "{{commentId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/social-feed/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "social-feed",
+                "{{postId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notifications (app)",
+      "item": [
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('notificationId', v); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unread count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notification/unread-count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification",
+                "unread-count"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark read",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notification/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark all read",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notification/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification",
+                "read-all"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notification/{{notificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification",
+                "{{notificationId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Upload",
+      "item": [
+        {
+          "name": "Upload image (admin token header or user bearer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{adminToken}}",
+                "type": "text",
+                "description": "Admin JWT from \"Admin login\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/upload/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "upload",
+                "image"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "multipart/form-data, field `file`. Returns absolute `url`. Switch the auth header to `Authorization: Bearer {{userToken}}` to upload as a member.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload logo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{adminToken}}",
+                "type": "text",
+                "description": "Admin JWT from \"Admin login\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/upload/logo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "upload",
+                "logo"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload media (image or video)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{adminToken}}",
+                "type": "text",
+                "description": "Admin JWT from \"Admin login\""
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/upload/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "upload",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Images up to 15MB, video up to MAX_UPLOAD_MB (100). Stored in Cloudflare R2 (falls back to local disk when R2 is unreachable).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Danger zone",
+      "item": [
+        {
+          "name": "Delete my account (irreversible)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Deletes the logged-in member and detaches their posts."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "Admin login",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/admin/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "admin",
+                    "login"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@infinight.com\",\n  \"password\": \"Admin@123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "if (pm.response.code < 300) { const v = pm.response.json().token; if (v) pm.collectionVariables.set('adminToken', v); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Dashboard",
+          "item": [
+            {
+              "name": "Stats",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/stats",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "stats"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Users",
+          "item": [
+            {
+              "name": "List users",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user?page=1&limit=10&search=&status=",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "search",
+                      "value": ""
+                    },
+                    {
+                      "key": "status",
+                      "value": ""
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('targetUserId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "User details",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/{{targetUserId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "{{targetUserId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Block / unblock",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/{{targetUserId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "{{targetUserId}}",
+                    "status"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"blocked\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete user",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/user/{{targetUserId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "{{targetUserId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Venues",
+          "item": [
+            {
+              "name": "List venues",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/venue/admin/list?page=1&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "venue",
+                    "admin",
+                    "list"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('venueId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create venue",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/venue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "venue"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Skyline Lounge\",\n  \"tagline\": \"2026 · Rooftop / Cocktails\",\n  \"location\": \"SG Highway\",\n  \"address\": \"SG Highway, Ahmedabad\",\n  \"latitude\": 23.0225,\n  \"longitude\": 72.5714,\n  \"description\": \"Rooftop lounge with live DJ\",\n  \"imageUrls\": [\n    \"https://example.com/img1.jpg\"\n  ],\n  \"videoUrl\": \"\",\n  \"categories\": [\n    \"All\",\n    \"Rooftop\"\n  ],\n  \"amenities\": [\n    \"Parking\",\n    \"AC\"\n  ],\n  \"offers\": [\n    \"2+1 on cocktails\"\n  ],\n  \"menuUrls\": [],\n  \"menus\": [\n    {\n      \"title\": \"Cocktails & Bar\",\n      \"chipTitle\": \"Cocktails\",\n      \"image\": \"https://example.com/menu1.png\",\n      \"tag\": \"BEVERAGES\",\n      \"description\": \"Signature cocktails\",\n      \"priceRange\": \"₹595 - ₹695\"\n    }\n  ],\n  \"rating\": 4.4,\n  \"reviewsCount\": 120,\n  \"goingCount\": 300,\n  \"priceForTwo\": 3000,\n  \"venueType\": \"Night Club\",\n  \"music\": \"House\",\n  \"timing\": \"8 PM - 2 AM\",\n  \"ageLimit\": \"21+\",\n  \"statusLabel\": \"OPEN NOW\",\n  \"slotsLeft\": 8,\n  \"isFeatured\": false,\n  \"isActive\": true,\n  \"sortOrder\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data.id; if (v) pm.collectionVariables.set('venueId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update venue",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/venue/{{venueId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "venue",
+                    "{{venueId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Skyline Lounge (Updated)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Set featured",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/venue/{{venueId}}/feature",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "venue",
+                    "{{venueId}}",
+                    "feature"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isFeatured\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete venue",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/venue/{{venueId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "venue",
+                    "{{venueId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Events",
+          "item": [
+            {
+              "name": "List events",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/event/admin/list?page=1&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "event",
+                    "admin",
+                    "list"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('eventId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create event",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/event",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "event"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "If `venue` is set, venueName/location/address/lat/lng are copied from the venue unless provided.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"New Year Bash\",\n  \"organizer\": \"Infinight Presents\",\n  \"venue\": \"{{venueId}}\",\n  \"description\": \"Countdown party\",\n  \"eventType\": \"Club Night\",\n  \"startsAt\": \"2026-12-31T20:00:00+05:30\",\n  \"endsAt\": \"2027-01-01T02:00:00+05:30\",\n  \"price\": 1500,\n  \"priceLabel\": \"₹1,500 onwards\",\n  \"interestedCount\": 0,\n  \"imageUrls\": [\n    \"https://example.com/ev1.jpg\"\n  ],\n  \"videoUrls\": [],\n  \"amenities\": [\n    \"Parking\"\n  ],\n  \"offers\": [\n    \"Early bird discount\"\n  ],\n  \"isFeatured\": false,\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data.id; if (v) pm.collectionVariables.set('eventId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update event",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/event/{{eventId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "event",
+                    "{{eventId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"New Year Bash 2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Set featured",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/event/{{eventId}}/feature",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "event",
+                    "{{eventId}}",
+                    "feature"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isFeatured\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete event",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/event/{{eventId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "event",
+                    "{{eventId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Offers & packages",
+          "item": [
+            {
+              "name": "List banners",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/admin/list",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "admin",
+                    "list"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('offerId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create banner",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Friday Special\",\n  \"subtitle\": \"2+1 on cocktails\",\n  \"code\": \"FRI21\",\n  \"venueLabel\": \"All venues\",\n  \"dateLabel\": \"EVERY FRI\",\n  \"image\": \"https://example.com/b.jpg\",\n  \"tag\": \"HOT\",\n  \"sortOrder\": 10,\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data.id; if (v) pm.collectionVariables.set('offerId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update banner",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/{{offerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "{{offerId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Friday Special (updated)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete banner",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/{{offerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "{{offerId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List packages",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/packages/admin/list",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "packages",
+                    "admin",
+                    "list"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Create package",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/packages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "packages"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tabTitle\": \"Wedding\",\n  \"cardTitle\": \"Wedding receptions\",\n  \"cardSubtitle\": \"Private hall for 100+ guests\",\n  \"image\": \"https://example.com/p.jpg\",\n  \"sortOrder\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data.id; if (v) pm.collectionVariables.set('packageId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update package",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/packages/{{packageId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "packages",
+                    "{{packageId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cardTitle\": \"Wedding receptions & more\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete package",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/packages/{{packageId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "packages",
+                    "{{packageId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Enquiries",
+          "item": [
+            {
+              "name": "List enquiries",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/enquiry/admin/list?status=",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "enquiry",
+                    "admin",
+                    "list"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": ""
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('enquiryId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update status",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/offer/enquiry/{{enquiryId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "offer",
+                    "enquiry",
+                    "{{enquiryId}}",
+                    "status"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"contacted\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Subscriptions & payments",
+          "item": [
+            {
+              "name": "List plans",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "subscription"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('planId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create plan",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "subscription"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Platinum\",\n  \"amount\": 9999,\n  \"duration\": \"month\",\n  \"durationDays\": 30,\n  \"blurb\": \"Top tier\",\n  \"tone\": \"platinum\",\n  \"popular\": false,\n  \"perks\": [\n    \"Everything in Diamond\"\n  ],\n  \"sortOrder\": 4,\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update plan (price)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/subscription/{{planId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "subscription",
+                    "{{planId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 599\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete plan",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/subscription/{{planId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "subscription",
+                    "{{planId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List payments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/payment/admin/list?page=1&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "payment",
+                    "admin",
+                    "list"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Grant plan to user (support)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/payment/admin/grant",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "payment",
+                    "admin",
+                    "grant"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{targetUserId}}\",\n  \"planId\": \"{{planId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Social feed moderation",
+          "item": [
+            {
+              "name": "Feed (admin)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/social-feed?page=1&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "social-feed"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) { const v = pm.response.json().data && pm.response.json().data[0] && pm.response.json().data[0].id; if (v) pm.collectionVariables.set('postId', v); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Likes of a post",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/social-feed/{{postId}}/likes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "social-feed",
+                    "{{postId}}",
+                    "likes"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Comments of a post",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/social-feed/{{postId}}/comments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "social-feed",
+                    "{{postId}}",
+                    "comments"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete post",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/social-feed/{{postId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "social-feed",
+                    "{{postId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete comment",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/social-feed/comment/{{commentId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "social-feed",
+                    "comment",
+                    "{{commentId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Notifications & content",
+          "item": [
+            {
+              "name": "Broadcast notification",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notification/broadcast",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notification",
+                    "broadcast"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Omit `userIds` to send to every active member.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"New venue added\",\n  \"message\": \"Check out Skyline Lounge this weekend.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Broadcast history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notification/admin/list",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notification",
+                    "admin",
+                    "list"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update app setting",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-auth-token",
+                    "value": "{{adminToken}}",
+                    "type": "text",
+                    "description": "Admin JWT from \"Admin login\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/app/settings/tickerMessages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "app",
+                    "settings",
+                    "tickerMessages"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Keys: tickerMessages, venueCategories, interests, benefits, planBenefits.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": [\n    \"DJ Kyra @ Juliet tonight\",\n    \"Happy hours till midnight\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ],
+      "description": "Requires the `x-auth-token` header (collection variable adminToken). Run \"Admin > Auth > Admin login\" first."
+    }
+  ]
+}
