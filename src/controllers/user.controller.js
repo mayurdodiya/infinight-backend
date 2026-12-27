@@ -4,6 +4,7 @@ const { venueView, eventView, postGridItem, reelItem, userMini } = require('../u
 const User = require('../models/User');
 const Follow = require('../models/Follow');
 const Post = require('../models/Post');
+const Like = require('../models/Like');
 const Venue = require('../models/Venue');
 const Event = require('../models/Event');
 const Wishlist = require('../models/Wishlist');
@@ -27,6 +28,11 @@ async function profileView(user, { self = false, viewerId } = {}) {
   ]);
   const posts = await Post.find({ author: user._id, isActive: true }).sort({ createdAt: -1 }).limit(60).populate('author');
   const reels = posts.map(reelItem).filter(Boolean);
+  // Which of these posts the person looking at the profile has already liked (so hearts start in the right state).
+  const likeViewer = viewerId || (self ? user._id : null);
+  const likedSet = likeViewer && posts.length
+    ? new Set((await Like.find({ user: likeViewer, post: { $in: posts.map((p) => p._id) } }).select('post').lean()).map((l) => String(l.post)))
+    : new Set();
 
   let isFollowing = false;
   let mutualFollowers = [];
@@ -57,7 +63,7 @@ async function profileView(user, { self = false, viewerId } = {}) {
     mutualFollowers,
     isFollowing,
     highlights: (u.highlights || []).map((h) => ({ id: h.id || String(h._id), title: h.title, coverImage: h.coverImage, storyImages: h.storyImages || [] })),
-    posts: posts.map(postGridItem),
+    posts: posts.map((p) => ({ ...postGridItem(p), likedByMe: likedSet.has(String(p._id)) })),
     reels,
     nightsCount: String(u.stats?.nightsCount ?? 0),
     monthlyNights: String(u.stats?.monthlyNights ?? 0),

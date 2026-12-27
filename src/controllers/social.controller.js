@@ -108,14 +108,23 @@ exports.toggleLike = asyncHandler(async (req, res) => {
   assertObjectId(req.params.id);
   const post = await Post.findOne({ _id: req.params.id, isActive: true });
   if (!post) throw ApiError.notFound('Post not found');
+  // Body { liked: true|false } sets the state explicitly (safe against stale screens / double taps / retries).
+  // Without it the call is a plain toggle, exactly as before.
+  const want = typeof req.body?.liked === 'boolean' ? req.body.liked : undefined;
   const existing = await Like.findOne({ post: post._id, user: req.user._id });
   let liked;
-  if (existing) { await existing.deleteOne(); liked = false; } else {
-    try { await Like.create({ post: post._id, user: req.user._id }); liked = true; } catch (e) { if (e.code !== 11000) throw e; liked = true; }
+  let created = false;
+  if (existing) {
+    if (want === true) liked = true;
+    else { await existing.deleteOne(); liked = false; }
+  } else if (want === false) {
+    liked = false;
+  } else {
+    try { await Like.create({ post: post._id, user: req.user._id }); liked = true; created = true; } catch (e) { if (e.code !== 11000) throw e; liked = true; }
   }
   const likesCount = await Like.countDocuments({ post: post._id });
   await Post.updateOne({ _id: post._id }, { likesCount });
-  if (liked && String(post.author) !== String(req.user._id)) {
+  if (created && String(post.author) !== String(req.user._id)) {
     await notify(post.author, { type: 'like', title: 'New Like', message: `${req.user.name || req.user.username} liked your post.`, data: { postId: String(post._id) } });
   }
   res.json({ success: true, liked, likesCount });
