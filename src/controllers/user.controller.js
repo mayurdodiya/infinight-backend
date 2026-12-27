@@ -14,7 +14,7 @@ const Payment = require('../models/Payment');
 const { getActiveSubscription } = require('../services/subscription');
 const { notify } = require('../services/notify');
 
-const EDITABLE = ['name', 'email', 'dob', 'username', 'avatar', 'bio', 'website', 'category', 'occupation', 'companyName', 'jobRole', 'designation', 'annualIncome'];
+const EDITABLE = ['name', 'email', 'dob', 'username', 'avatar', 'bio', 'website', 'location', 'category', 'occupation', 'companyName', 'jobRole', 'designation', 'annualIncome'];
 
 /**
  * Profile payload. Keys mirror the Flutter `UserProfileModel` (username, fullName, userType, userAvatar, postsCount,
@@ -56,6 +56,7 @@ async function profileView(user, { self = false, viewerId } = {}) {
     category: u.category || '',
     bio: u.bio || '',
     website: u.website || '',
+    ...(self ? { location: u.location || '' } : {}), // private: only the owner's own payload carries it
     postsCount: String(postsCount),
     followersCount: compactNumber(followers),
     rawFollowersCount: followers,
@@ -121,6 +122,10 @@ exports.updateProfile = asyncHandler(async (req, res) => {
     updates.email = String(updates.email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)) throw ApiError.badRequest('Enter a valid email address');
     if (await User.exists({ email: updates.email, _id: { $ne: req.user._id } })) throw ApiError.conflict('This email is already in use', 'EMAIL_EXISTS');
+  }
+  if (updates.location !== undefined) {
+    updates.location = String(updates.location || '').trim();
+    if (updates.location.length > 60) throw ApiError.badRequest('Location is too long (max 60 characters)');
   }
   if (updates.username) {
     updates.username = String(updates.username).trim().toLowerCase();

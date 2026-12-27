@@ -19,6 +19,7 @@ const schema = new mongoose.Schema(
     avatar: { type: String, default: '' },
     bio: { type: String, default: '' },
     website: { type: String, default: '' },
+    location: { type: String, default: '', trim: true, maxlength: 60 }, // optional "City, Country" shown on the Home header
     category: { type: String, default: '' },
 
     occupation: { type: String, default: '' },
