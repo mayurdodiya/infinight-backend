@@ -14,7 +14,7 @@ const Payment = require('../models/Payment');
 const { getActiveSubscription } = require('../services/subscription');
 const { notify } = require('../services/notify');
 
-const EDITABLE = ['name', 'email', 'dob', 'username', 'avatar', 'bio', 'website', 'location', 'category', 'occupation', 'companyName', 'jobRole', 'designation', 'annualIncome'];
+const EDITABLE = ['name', 'email', 'dob', 'username', 'avatar', 'bio', 'website', 'location', 'coverImage', 'category', 'occupation', 'companyName', 'jobRole', 'designation', 'annualIncome'];
 
 /**
  * Profile payload. Keys mirror the Flutter `UserProfileModel` (username, fullName, userType, userAvatar, postsCount,
@@ -56,6 +56,7 @@ async function profileView(user, { self = false, viewerId } = {}) {
     category: u.category || '',
     bio: u.bio || '',
     website: u.website || '',
+    coverImage: u.coverImage || '',
     ...(self ? { location: u.location || '' } : {}), // private: only the owner's own payload carries it
     postsCount: String(postsCount),
     followersCount: compactNumber(followers),
@@ -118,6 +119,7 @@ exports.updateProfile = asyncHandler(async (req, res) => {
   if (body.fullName && !body.name) body.name = body.fullName;
   const updates = pick(body, EDITABLE);
   if (updates.name !== undefined && !String(updates.name).trim()) throw ApiError.badRequest('Name cannot be empty');
+  if (updates.email !== undefined && !String(updates.email || '').trim()) throw ApiError.badRequest('Email address is required');
   if (updates.email) {
     updates.email = String(updates.email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)) throw ApiError.badRequest('Enter a valid email address');
