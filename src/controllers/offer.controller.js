@@ -11,7 +11,8 @@ function crud(Model, fields, label, sort = { sortOrder: 1, createdAt: 1 }) {
     const d = pick(b, fields);
     if (d.isActive !== undefined) d.isActive = toBool(d.isActive);
     if (d.sortOrder !== undefined) d.sortOrder = Number(d.sortOrder) || 0;
-    if (d.venue === '') delete d.venue;
+    // An empty venue means "not linked to a venue": clear it (previously the empty value was ignored, so a link could never be removed).
+    if (d.venue === '' || d.venue === null) d.venue = null;
     return d;
   };
   return {
