@@ -7,7 +7,7 @@ const Wishlist = require('../models/Wishlist');
 const Post = require('../models/Post');
 
 const FIELDS = ['name', 'tagline', 'location', 'address', 'latitude', 'longitude', 'description', 'imageUrls', 'videoUrl', 'menuUrls', 'menus', 'categories', 'amenities', 'offers',
-  'rating', 'reviewsCount', 'goingCount', 'priceForTwo', 'priceLabel', 'distanceLabel', 'venueType', 'music', 'timing', 'ageLimit', 'statusLabel', 'slotsLeft', 'isFeatured', 'isActive', 'sortOrder'];
+  'rating', 'reviewsCount', 'goingCount', 'priceForTwo', 'priceLabel', 'distanceLabel', 'venueType', 'music', 'timing', 'ageLimit', 'statusLabel', 'slotsLeft', 'isFeatured', 'isTrending', 'isActive', 'sortOrder'];
 
 function clean(body) {
   const d = pick(body, FIELDS);
@@ -16,7 +16,7 @@ function clean(body) {
   ['latitude', 'longitude', 'rating', 'reviewsCount', 'goingCount', 'priceForTwo', 'slotsLeft', 'sortOrder'].forEach((k) => {
     if (d[k] === '' || d[k] === null) delete d[k]; else if (d[k] !== undefined) d[k] = Number(d[k]);
   });
-  ['isFeatured', 'isActive'].forEach((k) => { if (d[k] !== undefined) d[k] = toBool(d[k]); });
+  ['isFeatured', 'isTrending', 'isActive'].forEach((k) => { if (d[k] !== undefined) d[k] = toBool(d[k]); });
   if (d.categories && !d.categories.includes('All')) d.categories.unshift('All');
   return d;
 }
@@ -34,6 +34,9 @@ exports.list = asyncHandler(async (req, res) => {
   if (req.query.category && req.query.category !== 'All') filter.categories = req.query.category;
   if (toBool(req.query.featured)) filter.isFeatured = true;
   if (req.query.search) { const rx = new RegExp(escapeRegex(req.query.search), 'i'); filter.$or = [{ name: rx }, { location: rx }, { address: rx }, { tagline: rx }]; }
+  // "Trending tonight": once the admin has switched at least one venue on, only those venues are returned
+  // (still ordered by going count). Until then it behaves as before (top venues by going count).
+  if (req.query.sort === 'trending' && (await Venue.exists({ ...filter, isTrending: true }))) filter.isTrending = true;
   const sorts = { rating: { rating: -1 }, trending: { goingCount: -1 }, price: { priceForTwo: 1 }, newest: { createdAt: -1 } };
   const sort = sorts[req.query.sort] || { isFeatured: -1, sortOrder: 1, createdAt: 1 };
 

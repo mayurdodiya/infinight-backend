@@ -45,6 +45,8 @@ const schema = new mongoose.Schema(
     slotsLeft: { type: Number, default: 0 },
 
     isFeatured: { type: Boolean, default: false },
+    // Admin switch: shown in the Home "Trending tonight" row.
+    isTrending: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
     sortOrder: { type: Number, default: 0 },
   },
