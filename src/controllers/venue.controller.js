@@ -84,9 +84,12 @@ exports.adminList = asyncHandler(async (req, res) => {
   res.json(listResponse(rows.map((v) => venueView(v)), total, p));
 });
 
+const INACTIVE_MSG = 'An inactive venue cannot be Featured or Trending. Make it Active first.';
+
 exports.create = asyncHandler(async (req, res) => {
   const data = clean(req.body);
   if (!data.name || !String(data.name).trim()) throw ApiError.badRequest('Name is required');
+  if (data.isActive === false && (data.isFeatured || data.isTrending)) throw ApiError.badRequest(INACTIVE_MSG);
   const venue = await Venue.create(data);
   res.status(201).json({ success: true, message: 'Venue created', data: venueView(venue) });
 });
@@ -95,6 +98,16 @@ exports.update = asyncHandler(async (req, res) => {
   assertObjectId(req.params.id);
   const data = clean(req.body);
   if (data.name !== undefined && !String(data.name).trim()) throw ApiError.badRequest('Name cannot be empty');
+  // Only an Active venue can be Featured / Trending.
+  const existing = await Venue.findById(req.params.id).select('isActive isFeatured isTrending').lean();
+  if (!existing) throw ApiError.notFound('Venue not found');
+  const willBeActive = data.isActive !== undefined ? data.isActive : existing.isActive !== false;
+  if (!willBeActive) {
+    // Switching a flag ON for an inactive venue is refused; if the venue is (or is being made) inactive its flags are cleared.
+    if ((data.isFeatured === true && !existing.isFeatured) || (data.isTrending === true && !existing.isTrending)) throw ApiError.badRequest(INACTIVE_MSG);
+    data.isFeatured = false;
+    data.isTrending = false;
+  }
   const venue = await Venue.findByIdAndUpdate(req.params.id, { $set: data }, { returnDocument: 'after', runValidators: true });
   if (!venue) throw ApiError.notFound('Venue not found');
   res.json({ success: true, message: 'Venue updated', data: venueView(venue) });
@@ -102,7 +115,12 @@ exports.update = asyncHandler(async (req, res) => {
 
 exports.setFeatured = asyncHandler(async (req, res) => {
   assertObjectId(req.params.id);
-  const venue = await Venue.findByIdAndUpdate(req.params.id, { isFeatured: toBool(req.body.isFeatured) }, { returnDocument: 'after' });
+  const want = toBool(req.body.isFeatured);
+  if (want) {
+    const cur = await Venue.findById(req.params.id).select('isActive').lean();
+    if (cur && cur.isActive === false) throw ApiError.badRequest(INACTIVE_MSG);
+  }
+  const venue = await Venue.findByIdAndUpdate(req.params.id, { isFeatured: want }, { returnDocument: 'after' });
   if (!venue) throw ApiError.notFound('Venue not found');
   res.json({ success: true, data: venueView(venue) });
 });

@@ -68,9 +68,12 @@ exports.adminList = asyncHandler(async (req, res) => {
   res.json(listResponse(rows.map((e) => eventView(e)), total, p));
 });
 
+const INACTIVE_MSG = 'An inactive event cannot be Featured. Make it Active first.';
+
 exports.create = asyncHandler(async (req, res) => {
   const data = await clean(req.body);
   if (!data.name || !String(data.name).trim()) throw ApiError.badRequest('Name is required');
+  if (data.isActive === false && data.isFeatured) throw ApiError.badRequest(INACTIVE_MSG);
   const event = await Event.create(data);
   res.status(201).json({ success: true, message: 'Event created', data: eventView(event) });
 });
@@ -79,6 +82,14 @@ exports.update = asyncHandler(async (req, res) => {
   assertObjectId(req.params.id);
   const data = await clean(req.body);
   if (data.name !== undefined && !String(data.name).trim()) throw ApiError.badRequest('Name cannot be empty');
+  // Only an Active event can be Featured.
+  const existing = await Event.findById(req.params.id).select('isActive isFeatured').lean();
+  if (!existing) throw ApiError.notFound('Event not found');
+  const willBeActive = data.isActive !== undefined ? data.isActive : existing.isActive !== false;
+  if (!willBeActive) {
+    if (data.isFeatured === true && !existing.isFeatured) throw ApiError.badRequest(INACTIVE_MSG);
+    data.isFeatured = false;
+  }
   const event = await Event.findByIdAndUpdate(req.params.id, { $set: data }, { returnDocument: 'after', runValidators: true });
   if (!event) throw ApiError.notFound('Event not found');
   res.json({ success: true, message: 'Event updated', data: eventView(event) });
@@ -86,7 +97,12 @@ exports.update = asyncHandler(async (req, res) => {
 
 exports.setFeatured = asyncHandler(async (req, res) => {
   assertObjectId(req.params.id);
-  const event = await Event.findByIdAndUpdate(req.params.id, { isFeatured: toBool(req.body.isFeatured) }, { returnDocument: 'after' });
+  const want = toBool(req.body.isFeatured);
+  if (want) {
+    const cur = await Event.findById(req.params.id).select('isActive').lean();
+    if (cur && cur.isActive === false) throw ApiError.badRequest(INACTIVE_MSG);
+  }
+  const event = await Event.findByIdAndUpdate(req.params.id, { isFeatured: want }, { returnDocument: 'after' });
   if (!event) throw ApiError.notFound('Event not found');
   res.json({ success: true, data: eventView(event) });
 });
