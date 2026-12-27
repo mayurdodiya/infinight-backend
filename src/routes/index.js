@@ -10,6 +10,7 @@ const event = require('../controllers/event.controller');
 const offer = require('../controllers/offer.controller');
 const sub = require('../controllers/subscription.controller');
 const social = require('../controllers/social.controller');
+const stories = require('../controllers/story.controller');
 const wishlist = require('../controllers/wishlist.controller');
 const notification = require('../controllers/notification.controller');
 const app = require('../controllers/app.controller');
@@ -104,6 +105,11 @@ router.get('/social-feed/:id', requireAny, social.getById);
 router.delete('/social-feed/:id', requireAny, social.remove);
 router.post('/social-feed/:id/like', requireUser, social.toggleLike);
 router.get('/social-feed/:id/likes', requireAny, social.likes);
+
+// ---------- Stories (24h status) ----------
+router.post('/stories', requireUser, stories.create);
+router.get('/stories', requireAny, stories.list);
+router.delete('/stories/:id', requireAny, stories.remove);
 router.post('/social-feed/:id/comment', requireUser, social.addComment);
 router.get('/social-feed/:id/comments', requireAny, social.comments);
 

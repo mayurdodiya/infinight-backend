@@ -8,6 +8,7 @@ const Like = require('../models/Like');
 const Venue = require('../models/Venue');
 const Event = require('../models/Event');
 const Wishlist = require('../models/Wishlist');
+const Story = require('../models/Story');
 const UserSubscription = require('../models/UserSubscription');
 const Payment = require('../models/Payment');
 const { getActiveSubscription } = require('../services/subscription');
@@ -250,6 +251,7 @@ exports.adminDelete = asyncHandler(async (req, res) => {
   await Promise.all([
     Follow.deleteMany({ $or: [{ follower: user._id }, { following: user._id }] }),
     Wishlist.deleteMany({ user: user._id }),
+    Story.deleteMany({ author: user._id }),
     Post.updateMany({ author: user._id }, { isActive: false }),
     user.deleteOne(),
   ]);
@@ -262,6 +264,7 @@ exports.deleteMe = asyncHandler(async (req, res) => {
   await Promise.all([
     Follow.deleteMany({ $or: [{ follower: user._id }, { following: user._id }] }),
     Wishlist.deleteMany({ user: user._id }),
+    Story.deleteMany({ author: user._id }),
     Post.updateMany({ author: user._id }, { isActive: false }),
     user.deleteOne(),
   ]);
