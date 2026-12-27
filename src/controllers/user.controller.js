@@ -199,7 +199,9 @@ exports.search = asyncHandler(async (req, res) => {
 // GET /user?page=&limit=&search=&status=
 exports.adminList = asyncHandler(async (req, res) => {
   const p = paginate(req);
-  const filter = {};
+  // Same population as the dashboard count: people who finished OTP verification. Abandoned sign-ups
+  // (no name/email) are hidden unless ?verified=all.
+  const filter = req.query.verified === 'all' ? {} : { isVerified: true };
   if (req.query.status) filter.status = req.query.status;
   if (req.query.search) {
     const rx = new RegExp(escapeRegex(req.query.search), 'i');

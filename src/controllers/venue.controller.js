@@ -57,7 +57,14 @@ exports.getById = asyncHandler(async (req, res) => {
   const venue = await Venue.findById(req.params.id);
   if (!venue || (!venue.isActive && req.role !== 'admin')) throw ApiError.notFound('Venue not found');
   const wl = await wishlistSet(req, [venue._id]);
-  const events = await Event.find({ isActive: true, $or: [{ venue: venue._id }, { venueName: venue.name }] }).sort({ startsAt: 1 }).limit(10);
+  // Upcoming (or undated) events only, same rule as GET /event.
+  const events = await Event.find({
+    isActive: true,
+    $and: [
+      { $or: [{ venue: venue._id }, { venueName: venue.name }] },
+      { $or: [{ startsAt: { $gte: new Date(Date.now() - 6 * 3600 * 1000) } }, { startsAt: null }, { startsAt: { $exists: false } }] },
+    ],
+  }).sort({ startsAt: 1 }).limit(10);
   const { eventView } = require('../utils/serializers');
   res.json({
     success: true,
