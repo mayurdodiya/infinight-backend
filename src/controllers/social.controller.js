@@ -7,6 +7,7 @@ const Comment = require('../models/Comment');
 const Venue = require('../models/Venue');
 const User = require('../models/User');
 const Follow = require('../models/Follow');
+const Wishlist = require('../models/Wishlist');
 const { notify } = require('../services/notify');
 
 const AUTHOR_FIELDS = 'name username avatar tier';
@@ -15,7 +16,11 @@ async function decorate(req, posts) {
   const likedSet = req.user
     ? new Set((await Like.find({ user: req.user._id, post: { $in: posts.map((p) => p._id) } }).lean()).map((l) => String(l.post)))
     : new Set();
-  return posts.map((p) => postView(p, { likedByMe: likedSet.has(String(p._id)) }));
+  // Which of these posts the signed-in user has bookmarked (so the bookmark icon starts in the right state).
+  const savedSet = req.user
+    ? new Set((await Wishlist.find({ user: req.user._id, type: 'post', target: { $in: posts.map((p) => p._id) } }).lean()).map((w) => String(w.target)))
+    : null;
+  return posts.map((p) => postView(p, { likedByMe: likedSet.has(String(p._id)), ...(savedSet ? { wishlisted: savedSet.has(String(p._id)) } : {}) }));
 }
 
 function normaliseMedia(body) {
