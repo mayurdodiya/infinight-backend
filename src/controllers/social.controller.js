@@ -98,6 +98,23 @@ exports.getById = asyncHandler(async (req, res) => {
   res.json({ success: true, data: (await decorate(req, [post]))[0] });
 });
 
+// PUT /social-feed/:id   { description }   (owner or admin) - edits the caption; photos/videos stay as they are
+exports.update = asyncHandler(async (req, res) => {
+  assertObjectId(req.params.id);
+  const post = await Post.findById(req.params.id);
+  if (!post || !post.isActive) throw ApiError.notFound('Post not found');
+  if (req.role !== 'admin' && String(post.author) !== String(req.user._id)) throw ApiError.forbidden('You can only edit your own posts');
+  const raw = req.body.description ?? req.body.caption;
+  if (raw === undefined || raw === null) throw ApiError.badRequest('Nothing to update');
+  const description = String(raw).trim();
+  if (description.length > 2200) throw ApiError.badRequest('Caption is too long (max 2200 characters)');
+  if (!description && !(post.media || []).length) throw ApiError.badRequest('A post needs a photo, video or caption');
+  post.description = description;
+  await post.save();
+  await post.populate('author', AUTHOR_FIELDS);
+  res.json({ success: true, message: 'Post updated', data: (await decorate(req, [post]))[0] });
+});
+
 // DELETE /social-feed/:id   (owner or admin)
 exports.remove = asyncHandler(async (req, res) => {
   assertObjectId(req.params.id);

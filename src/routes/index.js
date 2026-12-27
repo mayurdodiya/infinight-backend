@@ -102,6 +102,7 @@ router.get('/social-feed/user/:userId', requireAny, social.userPosts);
 router.post('/social-feed/comment/:commentId/like', requireUser, social.toggleCommentLike);
 router.delete('/social-feed/comment/:commentId', requireAny, social.removeComment);
 router.get('/social-feed/:id', requireAny, social.getById);
+router.put('/social-feed/:id', requireAny, social.update);
 router.delete('/social-feed/:id', requireAny, social.remove);
 router.post('/social-feed/:id/like', requireUser, social.toggleLike);
 router.get('/social-feed/:id/likes', requireAny, social.likes);
