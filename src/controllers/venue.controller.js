@@ -7,7 +7,7 @@ const Wishlist = require('../models/Wishlist');
 const Post = require('../models/Post');
 
 const FIELDS = ['name', 'tagline', 'location', 'address', 'latitude', 'longitude', 'description', 'imageUrls', 'videoUrl', 'menuUrls', 'menus', 'categories', 'amenities', 'offers',
-  'rating', 'reviewsCount', 'goingCount', 'priceForTwo', 'priceLabel', 'distanceLabel', 'venueType', 'music', 'timing', 'ageLimit', 'statusLabel', 'slotsLeft', 'isFeatured', 'isTrending', 'isActive', 'sortOrder'];
+  'rating', 'reviewsCount', 'goingCount', 'priceForTwo', 'priceLabel', 'distanceLabel', 'venueType', 'music', 'timing', 'ageLimit', 'statusLabel', 'slotsLeft', 'isFeatured', 'isTrending', 'isNearYou', 'isActive', 'sortOrder'];
 
 function clean(body) {
   const d = pick(body, FIELDS);
@@ -16,7 +16,7 @@ function clean(body) {
   ['latitude', 'longitude', 'rating', 'reviewsCount', 'goingCount', 'priceForTwo', 'slotsLeft', 'sortOrder'].forEach((k) => {
     if (d[k] === '' || d[k] === null) delete d[k]; else if (d[k] !== undefined) d[k] = Number(d[k]);
   });
-  ['isFeatured', 'isTrending', 'isActive'].forEach((k) => { if (d[k] !== undefined) d[k] = toBool(d[k]); });
+  ['isFeatured', 'isTrending', 'isNearYou', 'isActive'].forEach((k) => { if (d[k] !== undefined) d[k] = toBool(d[k]); });
   if (d.categories && !d.categories.includes('All')) d.categories.unshift('All');
   return d;
 }
@@ -37,6 +37,9 @@ exports.list = asyncHandler(async (req, res) => {
   // "Trending tonight": once the admin has switched at least one venue on, only those venues are returned
   // (still ordered by going count). Until then it behaves as before (top venues by going count).
   if (req.query.sort === 'trending' && (await Venue.exists({ ...filter, isTrending: true }))) filter.isTrending = true;
+  // "Near you": same idea. Once the admin has switched at least one venue on, only those are returned;
+  // until then it behaves as before (all active venues).
+  if (req.query.sort === 'distance' && (await Venue.exists({ ...filter, isNearYou: true }))) filter.isNearYou = true;
   const sorts = { rating: { rating: -1 }, trending: { goingCount: -1 }, price: { priceForTwo: 1 }, newest: { createdAt: -1 } };
   const sort = sorts[req.query.sort] || { isFeatured: -1, sortOrder: 1, createdAt: 1 };
 
@@ -84,12 +87,12 @@ exports.adminList = asyncHandler(async (req, res) => {
   res.json(listResponse(rows.map((v) => venueView(v)), total, p));
 });
 
-const INACTIVE_MSG = 'An inactive venue cannot be Featured or Trending. Make it Active first.';
+const INACTIVE_MSG = 'An inactive venue cannot be Featured, Trending or Near you. Make it Active first.';
 
 exports.create = asyncHandler(async (req, res) => {
   const data = clean(req.body);
   if (!data.name || !String(data.name).trim()) throw ApiError.badRequest('Name is required');
-  if (data.isActive === false && (data.isFeatured || data.isTrending)) throw ApiError.badRequest(INACTIVE_MSG);
+  if (data.isActive === false && (data.isFeatured || data.isTrending || data.isNearYou)) throw ApiError.badRequest(INACTIVE_MSG);
   const venue = await Venue.create(data);
   res.status(201).json({ success: true, message: 'Venue created', data: venueView(venue) });
 });
@@ -99,14 +102,15 @@ exports.update = asyncHandler(async (req, res) => {
   const data = clean(req.body);
   if (data.name !== undefined && !String(data.name).trim()) throw ApiError.badRequest('Name cannot be empty');
   // Only an Active venue can be Featured / Trending.
-  const existing = await Venue.findById(req.params.id).select('isActive isFeatured isTrending').lean();
+  const existing = await Venue.findById(req.params.id).select('isActive isFeatured isTrending isNearYou').lean();
   if (!existing) throw ApiError.notFound('Venue not found');
   const willBeActive = data.isActive !== undefined ? data.isActive : existing.isActive !== false;
   if (!willBeActive) {
     // Switching a flag ON for an inactive venue is refused; if the venue is (or is being made) inactive its flags are cleared.
-    if ((data.isFeatured === true && !existing.isFeatured) || (data.isTrending === true && !existing.isTrending)) throw ApiError.badRequest(INACTIVE_MSG);
+    if ((data.isFeatured === true && !existing.isFeatured) || (data.isTrending === true && !existing.isTrending) || (data.isNearYou === true && !existing.isNearYou)) throw ApiError.badRequest(INACTIVE_MSG);
     data.isFeatured = false;
     data.isTrending = false;
+    data.isNearYou = false;
   }
   const venue = await Venue.findByIdAndUpdate(req.params.id, { $set: data }, { returnDocument: 'after', runValidators: true });
   if (!venue) throw ApiError.notFound('Venue not found');
